@@ -267,9 +267,6 @@ fn service_rtcp(
         let Some(packet) = receive_buffer.get(..size) else {
             continue;
         };
-        if let Some(rtt) = events.round_trip {
-            estimator.on_round_trip(rtt);
-        }
         for stream in streams.iter_mut() {
             rtcp::parse(packet, stream.ssrc, stream.checkpoint, events);
             if let Some(checkpoint) = events.checkpoint_frame_id {
@@ -297,6 +294,10 @@ fn service_rtcp(
                 debug!("receiver reported picture loss, forcing a key frame");
                 request_keyframe();
             }
+        }
+        // Read after rtcp::parse so the RTT belongs to this packet, not the previous one.
+        if let Some(rtt) = events.round_trip {
+            estimator.on_round_trip(rtt);
         }
     }
 }
@@ -483,7 +484,11 @@ fn run(
                     stream.packet_count,
                     stream.octet_count,
                 );
-                let _ = socket.send(&report);
+                // The socket is unconnected (see net::bound_udp), so send() would fail
+                // with EDESTADDRREQ and the report would never reach the receiver.
+                if let Err(e) = socket.send_to(&report, peer) {
+                    debug!("RTCP sender report failed: {e}");
+                }
                 stream.last_report = Some(Instant::now());
             }
         }
