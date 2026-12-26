@@ -153,7 +153,11 @@ pub fn find_aac_encoder() -> Option<&'static str> {
 /// the user's encoder or pixel-format choice rules every one of them out.
 const H264_ENCODERS: &[&str] = &["vah264enc", "vah264lpenc", "nvh264enc", "x264enc"];
 
-fn find_h264_encoder(bitrate_kbps: i32, key_int: i32, policy: EncodingPolicy) -> Option<String> {
+pub fn find_h264_encoder(
+    bitrate_kbps: i32,
+    key_int: i32,
+    policy: EncodingPolicy,
+) -> Option<String> {
     let software = format!(
         "x264enc name=venc tune=zerolatency speed-preset=veryfast bitrate={bitrate_kbps} key-int-max={key_int} bframes=0"
     );

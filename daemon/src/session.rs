@@ -12,9 +12,9 @@ use log::{info, warn};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::capture::{self, SourceKind};
-use crate::discovery::Device;
+use crate::discovery::{Device, Kind};
 use crate::pipeline::{self, PLAYLIST_NAME, PipelineStop, StreamSettings};
-use crate::{CastDetails, SharedState, cast, http, streaming, volume};
+use crate::{CastDetails, SharedState, cast, dlna, http, streaming, volume};
 
 /// Runs one cast session end to end: portal capture → `GStreamer` HLS encode →
 /// HTTP serve → Chromecast playback, then cleans everything up when `stop_rx`
@@ -88,7 +88,9 @@ async fn cast_session(
     settings: StreamSettings,
     stop_rx: oneshot::Receiver<()>,
 ) -> Result<()> {
-    setup_volume(state, device);
+    if device.kind == Kind::Cast {
+        setup_volume(state, device);
+    }
 
     // 1. Portal capture (GNOME shows the screen/window picker here).
     // Audio-only casts capture nothing on-screen and never touch the portal,
@@ -125,6 +127,10 @@ async fn cast_with_capture(
     mut stop_rx: oneshot::Receiver<()>,
     capture: Option<&capture::Capture>,
 ) -> Result<()> {
+    if let Kind::Dlna(renderer) = &device.kind {
+        return dlna::run(state, device, renderer, capture, &settings, &mut stop_rx).await;
+    }
+
     // 2. Prefer Chrome-style Cast Streaming (sub-second latency); fall back
     // to the HLS path below only when the receiver can't be negotiated with.
     match streaming::run(state, device, capture, &settings, &mut stop_rx).await {
@@ -383,7 +389,7 @@ fn attach_audio_sink(pipeline: &gst::Pipeline, broadcaster: &http::AudioBroadcas
 
 /// The machine's hostname, shown as the cast's secondary line so a receiver
 /// makes clear which computer it is playing from. `None` if it can't be read.
-fn hostname() -> Option<String> {
+pub fn hostname() -> Option<String> {
     let name = std::fs::read_to_string("/proc/sys/kernel/hostname").ok()?;
     let name = name.trim();
     (!name.is_empty()).then(|| name.to_owned())

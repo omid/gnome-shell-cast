@@ -7,6 +7,7 @@ use std::time::Duration;
 use log::{debug, info, warn};
 use mdns_sd::{ScopedIp, ServiceDaemon, ServiceEvent};
 
+use crate::dlna::Renderer;
 use crate::{Event, SharedState};
 
 const SERVICE_TYPE: &str = "_googlecast._tcp.local.";
@@ -14,7 +15,7 @@ const SERVICE_TYPE: &str = "_googlecast._tcp.local.";
 /// Bit 0 of the Cast `ca` TXT capability mask (Chromium
 /// `CastDeviceCapability::VIDEO_OUT`). Devices without it - Chromecast Audio,
 /// Google/Nest speakers, cast groups - can only receive audio.
-const CA_VIDEO_OUT: u32 = 1;
+pub const CA_VIDEO_OUT: u32 = 1;
 
 /// Parses the `ca` (capabilities) TXT value. Missing or unparseable values
 /// default to video-capable so unknown devices are never hidden or blocked.
@@ -51,11 +52,28 @@ pub struct Device {
     /// Effective capability bitmask from the `ca` TXT key (see
     /// [`CA_VIDEO_OUT`]); defaults to video-capable when absent or malformed.
     pub ca: u32,
+    pub kind: Kind,
+}
+
+/// The protocol a device is cast to with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    Cast,
+    Dlna(Arc<Renderer>),
 }
 
 impl Device {
     pub fn has_video(&self) -> bool {
         self.ca & CA_VIDEO_OUT != 0
+    }
+
+    /// Many TVs speak Cast and DLNA. Cast has less delay, so such a TV is
+    /// offered as a Cast device only.
+    pub fn is_duplicate(&self, devices: &HashMap<String, Self>) -> bool {
+        self.kind != Kind::Cast
+            && devices
+                .values()
+                .any(|other| other.kind == Kind::Cast && other.addr == self.addr)
     }
 }
 
@@ -134,6 +152,7 @@ fn resolved(
                         addr,
                         port,
                         ca,
+                        kind: Kind::Cast,
                     },
                 );
                 true
@@ -250,6 +269,7 @@ mod tests {
             addr: IpAddr::from([127, 0, 0, 1]),
             port: 8009,
             ca,
+            kind: Kind::Cast,
         };
         assert!(device(1).has_video());
         assert!(device(4101).has_video());

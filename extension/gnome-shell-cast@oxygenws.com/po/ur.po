@@ -34,8 +34,8 @@ msgid "%s (casting)"
 msgstr "%s (کاسٹ ہو رہا ہے)"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "Chromecast آلات تلاش کیے جا رہے ہیں…"
+msgid "Searching for devices…"
+msgstr "آلات تلاش کیے جا رہے ہیں…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"

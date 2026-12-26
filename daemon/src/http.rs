@@ -156,7 +156,7 @@ pub fn serve(dir: &Path) -> Result<HlsServer> {
 
 /// A random URL-path token guarding the stream so only the Chromecast (which we
 /// hand the full URL) can fetch it, even on a shared LAN.
-fn random_token() -> String {
+pub fn random_token() -> String {
     use std::fmt::Write as _;
     let bytes: [u8; 16] = rand::random();
     bytes.iter().fold(String::with_capacity(32), |mut s, b| {
@@ -167,7 +167,7 @@ fn random_token() -> String {
 
 /// The file name in a `/<token>/<file>` request URL, or `None` if the token is
 /// wrong or the file name is empty or unsafe (contains `/` or `..`).
-fn file_after_token<'a>(url: &'a str, token: &str) -> Option<&'a str> {
+pub fn file_after_token<'a>(url: &'a str, token: &str) -> Option<&'a str> {
     let (tok, name) = url.trim_start_matches('/').split_once('/')?;
     if tok != token || name.is_empty() || name.contains('/') || name.contains("..") {
         return None;
