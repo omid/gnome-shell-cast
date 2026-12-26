@@ -157,6 +157,7 @@ export class CastDaemon {
                         name,
                         address,
                         hasVideo: (capabilities & 1) !== 0,
+                        isDlna: id.startsWith('dlna:'),
                     })),
                 );
             }),

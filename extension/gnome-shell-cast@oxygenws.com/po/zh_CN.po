@@ -35,8 +35,8 @@ msgid "%s (casting)"
 msgstr "%s（投屏中）"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "正在搜索 Chromecast 设备…"
+msgid "Searching for devices…"
+msgstr "正在搜索设备…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"

@@ -232,6 +232,19 @@ encoder instead — see [Dependencies](#dependencies).
   networks will do exactly this.
 - Give it ~5 seconds after opening the menu; discovery is asynchronous.
 
+### A DLNA device is missing, or does not start
+
+- The device has to be on the same network and switched on. It appears a few
+  seconds after the menu was opened. The search needs answers to UDP packets
+  from port 1900.
+- *"The device did not fetch the stream"*: the device connects to this computer,
+  on one of the TCP ports 47300 to 47309. Allow them, for example with ufw:
+  `sudo ufw allow from 192.168.0.0/16 to any port 47300:47309 proto tcp`.
+- *"The device refused the request"*: it does not play the format, H.264 with AAC
+  in an MPEG transport stream for the screen, or MP3, AAC or uncompressed audio.
+- A device that also speaks Google Cast is listed once, without the DLNA tag.
+- The picture is some seconds behind because the device buffers.
+
 ### The daemon warns about a broken pipe and exits
 
 ```

@@ -6,6 +6,11 @@ daemon ship together under one version.
 
 ## [Unreleased]
 
+### Added
+
+- Cast to DLNA/UPnP TVs, speakers and AV receivers, including Sonos. Allow TCP
+  ports 47300-47309 in your firewall.
+
 ## [6] - 2026-10-16
 
 ### Added

@@ -59,6 +59,15 @@ function createRowButton(iconName, label, onClick) {
     return button;
 }
 
+// DLNA devices buffer for some seconds, so the menu tells them apart.
+function createDlnaTag() {
+    return new St.Label({
+        text: 'DLNA',
+        style_class: 'gsc-detail-line',
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+}
+
 function toggleStyleClass(element, className, enabled = true) {
     if (enabled) element.add_style_class_name(className);
     else element.remove_style_class_name(className);
@@ -295,7 +304,7 @@ export class CastMenu {
         this._devicesSection.removeAll();
 
         if (this._devices.length === 0) {
-            const empty = new PopupMenu.PopupMenuItem(_('Searching for Chromecast devices…'));
+            const empty = new PopupMenu.PopupMenuItem(_('Searching for devices…'));
             empty.setSensitive(false);
             this._devicesSection.addMenuItem(empty);
             return;
@@ -309,6 +318,7 @@ export class CastMenu {
             if (!device.hasVideo) {
                 const audioItem = createMenuItem(device.name, 'audio-speakers-symbolic');
                 this._markCastingDevice(audioItem, active, device.name);
+                if (device.isDlna) audioItem.add_child(createDlnaTag());
                 audioItem.connect('activate', () => this._startCast(device, SOURCE_AUDIO));
                 this._devicesSection.addMenuItem(audioItem);
                 if (active) this._addDetailLines();
@@ -342,6 +352,7 @@ export class CastMenu {
         item.add_child(item.label);
         item.label_actor = item.label;
         this._markCastingDevice(item, active, device.name);
+        if (device.isDlna) item.add_child(createDlnaTag());
 
         item.add_child(
             createRowButton('video-display-symbolic', _('Cast screen'), () =>
@@ -362,7 +373,11 @@ export class CastMenu {
         if (!this._details || !this._settings.get_boolean('show-details')) return;
         const { transport, codec, encoder, format, receiverCodecs } = this._details;
         if (!transport) return;
-        const TRANSPORT_LABELS = { mirror: _('Cast streaming'), audio: _('Audio stream') };
+        const TRANSPORT_LABELS = {
+            mirror: _('Cast streaming'),
+            audio: _('Audio stream'),
+            dlna: 'DLNA',
+        };
         const transportLabel = TRANSPORT_LABELS[transport] ?? _('HLS');
         this._addDetailLine(codec ? `${transportLabel} · ${formatCodec(codec)}` : transportLabel);
         // Which encoder and pixel format were picked is worth showing precisely

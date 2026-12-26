@@ -1,6 +1,6 @@
 # GNOME Shell Cast
 
-Cast your **whole screen or a single window** to a **Chromecast** device, or send your **system audio** to a Chromecast speaker, smart display, or cast group, right from the GNOME Shell top panel.
+Cast your **whole screen or a single window** to a **Chromecast** device, or send your **system audio** to a Chromecast speaker, smart display, or cast group, right from the GNOME Shell top panel. **DLNA/UPnP** TVs, AV receivers and speakers (including Sonos) work too.
 
 The project has two parts, shipped together in this repository:
 
@@ -37,6 +37,8 @@ Chromecast's Default Media Receiver plays media it pulls over HTTP. When you sta
 > **Latency note:** this HTTP/HLS approach - the same one tools like mkchromecast use - has an inherent delay of a few seconds. It is great for presentations, photos, and videos; it is not suitable for gaming.
 
 **Audio-only receivers** (Chromecast Audio, Google/Nest speakers and smart displays, cast groups) advertise no video, and their Default Media Receiver rejects the live HLS stream. For them the daemon skips screen capture entirely and streams your **system audio** as a continuous MP3 (falling back to AAC) over HTTP, the way an internet-radio station does. Pick such a device from the menu and it offers a single **Cast audio** action.
+
+**DLNA/UPnP renderers** are found with SSDP and carry a *DLNA* tag in the menu. The daemon serves them one live stream: H.264 and AAC in an MPEG transport stream for the screen, or MP3, AAC or uncompressed audio for speakers, whatever the device says it plays. Expect a few seconds of delay, because the device buffers. The device connects to your computer, so a firewall has to allow TCP ports 47300-47309 from your LAN. A TV that also speaks Cast is listed once, as a Chromecast.
 
 ## Requirements
 

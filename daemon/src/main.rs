@@ -1,6 +1,7 @@
 mod capture;
 mod cast;
 mod discovery;
+mod dlna;
 mod http;
 mod net;
 mod pipeline;
@@ -168,11 +169,10 @@ struct ShellCast {
 impl ShellCast {
     fn list_devices(&self) -> Vec<(String, String, String, u32)> {
         self.state.touch();
-        let mut list: Vec<_> = self
-            .state
-            .devices
-            .lock()
+        let devices = self.state.devices.lock();
+        let mut list: Vec<_> = devices
             .values()
+            .filter(|d| !d.is_duplicate(&devices))
             .map(|d| {
                 (
                     d.id.clone(),
@@ -182,6 +182,7 @@ impl ShellCast {
                 )
             })
             .collect();
+        drop(devices);
         list.sort_by(|a, b| a.1.cmp(&b.1));
         list
     }
@@ -359,8 +360,9 @@ async fn main() -> Result<()> {
         .await?;
     info!("listening on {BUS_NAME}");
 
-    // mDNS discovery runs for the daemon's whole lifetime (best-effort).
+    // Discovery runs for the daemon's whole lifetime (best-effort).
     discovery::start(Arc::clone(&state));
+    dlna::discovery::start(Arc::clone(&state));
 
     // Forward internal events to D-Bus signals.
     let iface = connection
