@@ -127,7 +127,8 @@ fn factories(codec: VideoCodec) -> &'static [&'static str] {
     match codec {
         VideoCodec::H264 => &["vah264enc", "vah264lpenc", "nvh264enc", "x264enc"],
         VideoCodec::Vp8 => &["vavp8enc", "vp8enc"],
-        VideoCodec::Vp9 => &["vavp9enc", "vp9enc"],
+        // Not vavp9enc: key frame requests and bitrate changes crash it on Intel (#9).
+        VideoCodec::Vp9 => &["vp9enc"],
         // SVT-AV1 is far faster than aom's av1enc, so prefer it in software.
         VideoCodec::Av1 => &["vaav1enc", "nvav1enc", "svtav1enc", "av1enc"],
     }
@@ -201,6 +202,10 @@ fn launch_for(factory: &str, bitrate_bps: u32, fps: u32) -> String {
             "x264enc name=venc tune=zerolatency speed-preset=veryfast bitrate={kbps} \
              key-int-max={key_int} bframes=0"
         ),
+        // Level 1 turns off future references, which hold frames back.
+        "vaav1enc" => {
+            format!("{factory} name=venc bitrate={kbps} rate-control=cbr hierarchical-level=1")
+        }
         // VA-API (GStreamer 'va' plugin): bitrate in kbit/s, CBR rate control.
         f if f.starts_with("va") => {
             format!("{factory} name=venc bitrate={kbps} rate-control=cbr")
@@ -328,6 +333,17 @@ mod tests {
         // 4 Mbit/s -> 4000 kbit/s for VA/NVENC.
         assert!(launch_for("vah264enc", 4_000_000, 30).contains("bitrate=4000"));
         assert!(launch_for("nvh264enc", 4_000_000, 30).contains("rc-mode=cbr"));
+    }
+
+    #[test]
+    fn vp9_never_uses_the_va_encoder() {
+        assert_eq!(factories(VideoCodec::Vp9), ["vp9enc"]);
+    }
+
+    #[test]
+    fn va_av1_references_no_future_frames() {
+        assert!(launch_for("vaav1enc", 4_000_000, 30).contains("hierarchical-level=1"));
+        assert!(!launch_for("vah264enc", 4_000_000, 30).contains("hierarchical-level"));
     }
 
     /// The format lookup has to agree with what the pipeline can actually link:

@@ -6,6 +6,12 @@ daemon ship together under one version.
 
 ## [Unreleased]
 
+### Fixed
+
+- Casts that used the hardware VP9 encoder stopped after some seconds with
+  "Failed to encode the frame error". VP9 is now encoded in software.
+- Less delay with the hardware AV1 encoder.
+
 ## [6] - 2026-10-16
 
 ### Added
